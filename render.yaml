@@ -1,0 +1,64 @@
+# Render.com deployment configuration
+# Deploy both backend (Web Service) and frontend (Static Site)
+
+services:
+  # Backend API - Web Service
+  - type: web
+    name: leave-management-api
+    env: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: node src/server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: DB_HOST
+        fromDatabase:
+          name: leave-management-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: leave-management-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: leave-management-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: leave-management-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: leave-management-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRE
+        value: 7d
+      - key: FRONTEND_URL
+        value: https://leave-management-app.onrender.com
+
+  # Frontend - Static Site
+  - type: web
+    name: leave-management-app
+    env: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: build
+    envVars:
+      - key: REACT_APP_API_URL
+        value: https://leave-management-api.onrender.com/api
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+# PostgreSQL Database
+databases:
+  - name: leave-management-db
+    databaseName: leave_management_db
+    user: lm_user
+    plan: free
